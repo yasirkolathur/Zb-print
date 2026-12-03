@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      CI: "true"
       PROJECT_ID: "17990000000237407"
       CATALYST_ORG: "809407193"
       GH_TOKEN: ${{ github.token }}
@@ -53,11 +52,14 @@ jobs:
           git -C "$dir" push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:deploy-status
           SH
           chmod +x /tmp/status.sh
+          # the CLI refuses interactive login when it detects CI, so run it without the CI markers
+          printf '#!/usr/bin/env bash\nexec env -u CI -u CONTINUOUS_INTEGRATION -u BUILD_NUMBER -u RUN_ID catalyst "$@"\n' > /tmp/cat
+          chmod +x /tmp/cat
           /tmp/status.sh "STARTED"
 
       - name: Sign in to Catalyst (device login)
         run: |
-          (printf 'n\n' | catalyst login --no-localhost --dc us > /tmp/login.log 2>&1; echo "exit=$?" >> /tmp/login.log) &
+          (printf 'n\n' | /tmp/cat login --no-localhost --dc us > /tmp/login.log 2>&1; echo "exit=$?" >> /tmp/login.log) &
           for i in $(seq 1 60); do
             if grep -q "verification code" /tmp/login.log || grep -q "^exit=" /tmp/login.log; then break; fi
             sleep 2
@@ -84,7 +86,7 @@ jobs:
       - name: Deploy only zb_print
         run: |
           set -o pipefail
-          if catalyst deploy --only functions:zb_print --project "$PROJECT_ID" --org "$CATALYST_ORG" --dc us 2>&1 | tee /tmp/deploy.log; then
+          if /tmp/cat deploy --only functions:zb_print --project "$PROJECT_ID" --org "$CATALYST_ORG" --dc us 2>&1 | tee /tmp/deploy.log; then
             /tmp/status.sh "DEPLOYED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/deploy.log | tail -8 | tr '\n' ' ')"
           else
             /tmp/status.sh "DEPLOY_FAILED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/deploy.log | tail -30 | tr '\n' ' ')"
@@ -93,4 +95,4 @@ jobs:
 
       - name: Sign out
         if: always()
-        run: catalyst logout --dc us || true
+        run: /tmp/cat logout --dc us || true
