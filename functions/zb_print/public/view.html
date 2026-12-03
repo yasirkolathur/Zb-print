@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print</title>
+<link rel="stylesheet" href="./css/doc.css">
+<link rel="stylesheet" href="./css/ui.css">
+</head>
+<body>
+<div class="bar">
+  <button class="back" id="back" onclick="location.href='./index.html'">‹ Back</button>
+  <div class="tabs">
+    <button class="tab" data-doc="invoice">Tax invoice</button>
+    <button class="tab" data-doc="receipt">Receipt voucher</button>
+  </div>
+  <select id="paysel" style="display:none"></select>
+  <span class="spacer"></span>
+  <button class="act" id="btnPdf">Download PDF</button>
+  <button class="act" id="btnPrint">Print</button>
+</div>
+<div id="msg" class="msg"></div>
+<div class="stage" id="stage"><div class="page" id="page"></div></div>
+<div class="hint">Yellow-highlighted fields can be edited before printing.</div>
+<script src="./js/lib/qrcode.js"></script>
+<script src="./js/lib/html2pdf.bundle.min.js"></script>
+<script src="./js/core.js"></script>
+<script src="./js/app.js"></script>
+<script src="./js/source-api.js"></script>
+<script>
+  window.onload = function () {
+    var p = new URLSearchParams(location.search);
+    var type = p.get('type'), id = p.get('id'), org = p.get('org');
+    if (!ZBApi.getKey() || !org) { location.href = './index.html'; return; }
+    var mode = type === 'payment' ? 'payment' : type === 'blank' ? 'blank' : 'invoice';
+    ZBApp.start(mode, ZBSourceApi(org, { invoice_id: id, payment_id: id })).catch(function (e) {
+      if (e && e.auth) location.href = './index.html';
+    });
+  };
+</script>
+</body>
+</html>

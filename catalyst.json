@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "targets": ["zb_print"],
+    "ignore": [],
+    "source": "functions"
+  }
+}

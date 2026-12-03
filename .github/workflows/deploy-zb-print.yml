@@ -1,0 +1,96 @@
+name: Deploy zb_print to Catalyst
+# Deploys ONLY the zb_print function to project menafoodscustomermiddleware.
+# Sign-in uses Zoho's device login: the link and code are pushed to the
+# "deploy-status" branch (status.txt) so they can be relayed to the account owner.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["README.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-zb-print
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: "true"
+      PROJECT_ID: "17990000000237407"
+      CATALYST_ORG: "809407193"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Catalyst CLI and function dependencies
+        run: |
+          npm install -g zcatalyst-cli
+          cd functions/zb_print && npm install --omit=dev
+
+      - name: Status helper
+        run: |
+          cat > /tmp/status.sh <<'SH'
+          #!/usr/bin/env bash
+          # usage: status.sh "<text>"  -> force-pushes status.txt to branch deploy-status
+          set -e
+          dir=$(mktemp -d)
+          git -C "$dir" init -q
+          git -C "$dir" config user.name "zb-print-bot"
+          git -C "$dir" config user.email "zb-print-bot@users.noreply.github.com"
+          printf '%s\n' "$1" > "$dir/status.txt"
+          date -u +"updated %Y-%m-%dT%H:%M:%SZ run ${GITHUB_RUN_ID}" >> "$dir/status.txt"
+          git -C "$dir" add status.txt
+          git -C "$dir" commit -qm "deploy status"
+          git -C "$dir" push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:deploy-status
+          SH
+          chmod +x /tmp/status.sh
+          /tmp/status.sh "STARTED"
+
+      - name: Sign in to Catalyst (device login)
+        run: |
+          (printf 'n\n' | catalyst login --no-localhost --dc us > /tmp/login.log 2>&1; echo "exit=$?" >> /tmp/login.log) &
+          for i in $(seq 1 60); do
+            if grep -q "verification code" /tmp/login.log || grep -q "^exit=" /tmp/login.log; then break; fi
+            sleep 2
+          done
+          CLEAN=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log)
+          URL=$(printf '%s' "$CLEAN" | grep -oE 'https://[^ ]+' | head -1)
+          CODE=$(printf '%s' "$CLEAN" | grep -oE 'verification code: *[^ ]+' | awk '{print $NF}')
+          if [ -z "$CODE" ]; then
+            /tmp/status.sh "LOGIN_FAILED $(printf '%s' "$CLEAN" | tail -15 | tr '\n' ' ')"
+            exit 1
+          fi
+          /tmp/status.sh "WAITING_FOR_APPROVAL url=${URL} code=${CODE}"
+          for i in $(seq 1 450); do
+            if grep -q "^exit=" /tmp/login.log; then break; fi
+            sleep 2
+          done
+          sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi "token" || true
+          if ! grep -q "^exit=0" /tmp/login.log; then
+            /tmp/status.sh "LOGIN_FAILED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi token | tail -15 | tr '\n' ' ')"
+            exit 1
+          fi
+          /tmp/status.sh "LOGGED_IN deploying"
+
+      - name: Deploy only zb_print
+        run: |
+          set -o pipefail
+          if catalyst deploy --only functions:zb_print --project "$PROJECT_ID" --org "$CATALYST_ORG" --dc us 2>&1 | tee /tmp/deploy.log; then
+            /tmp/status.sh "DEPLOYED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/deploy.log | tail -8 | tr '\n' ' ')"
+          else
+            /tmp/status.sh "DEPLOY_FAILED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/deploy.log | tail -30 | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Sign out
+        if: always()
+        run: catalyst logout --dc us || true

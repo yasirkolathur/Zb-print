@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoices &amp; Receipts</title>
+<style>
+  :root { --g: #1a6b4f; --d: #173f3a; --l: #eef4f1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #e9eeec; color: #173f3a; }
+  header { background: var(--d); color: #fff; padding: 12px 14px; }
+  header h1 { margin: 0 0 8px; font-size: 17px; }
+  select, input, button { font: inherit; font-size: 15px; border-radius: 8px; border: 0; padding: 10px 12px; }
+  header select { width: 100%; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .tabs button { flex: 1; background: #d5e3de; color: var(--d); }
+  .tabs button.on { background: var(--g); color: #fff; font-weight: bold; }
+  .search { padding: 10px 12px; }
+  .search input { width: 100%; border: 1px solid #b9cdc6; }
+  ul { list-style: none; margin: 0; padding: 0 12px 20px; }
+  li { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
+  li .n { font-weight: bold; }
+  li .s { font-size: 13px; color: #557; margin-top: 3px; }
+  li .a { text-align: right; font-weight: bold; white-space: nowrap; }
+  li .st { font-size: 12px; font-weight: normal; color: #a15c00; }
+  li .st.paid { color: var(--g); }
+  .more, .blank { display: block; margin: 0 12px 20px; width: calc(100% - 24px); background: var(--g); color: #fff; font-weight: bold; }
+  .msg { padding: 14px; text-align: center; color: #567; }
+  .msg.err { color: #a12222; }
+  .gate { max-width: 360px; margin: 18vh auto 0; background: #fff; padding: 22px; border-radius: 12px; }
+  .gate input { width: 100%; border: 1px solid #b9cdc6; margin: 10px 0; }
+  .gate button { width: 100%; background: var(--g); color: #fff; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="gate" class="gate" style="display:none">
+  <b>Enter access key</b>
+  <input id="key" type="password" autocomplete="current-password" placeholder="Access key">
+  <button id="keyBtn">Open</button>
+  <div id="gateMsg" class="msg err"></div>
+</div>
+
+<div id="main" style="display:none">
+  <header>
+    <h1>Invoices &amp; Receipts</h1>
+    <select id="org"></select>
+  </header>
+  <div class="tabs">
+    <button data-t="invoices" class="on">Invoices</button>
+    <button data-t="payments">Payments</button>
+  </div>
+  <div class="search"><input id="q" type="search" placeholder="Search number or customer"></div>
+  <button class="blank" id="blank">+ Blank receipt voucher</button>
+  <ul id="list"></ul>
+  <div id="msg" class="msg"></div>
+  <button class="more" id="more" style="display:none">Load more</button>
+</div>
+
+<script src="./js/source-api.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { tab: 'invoices', page: 1, org: '' };
+  var fmt = function (v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var remember = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+
+  function msg(t, err) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' err' : ''); }
+
+  async function boot() {
+    try {
+      await ZBApi.call('check');
+    } catch (e) {
+      $('gate').style.display = 'block'; $('main').style.display = 'none';
+      if (!e.auth) $('gateMsg').textContent = e.message;
+      return;
+    }
+    $('gate').style.display = 'none'; $('main').style.display = 'block';
+    msg('Loading organisations…');
+    try {
+      var orgs = await ZBApi.call('orgs');
+      $('org').innerHTML = orgs.map(function (o) { return '<option value="' + esc(o.organization_id) + '">' + esc(o.name) + '</option>'; }).join('');
+      var last = remember('zbp_org');
+      if (last && orgs.some(function (o) { return o.organization_id === last; })) $('org').value = last;
+      st.org = $('org').value;
+      load(true);
+    } catch (e) { msg(e.message, true); }
+  }
+
+  async function load(reset) {
+    if (reset) { st.page = 1; $('list').innerHTML = ''; }
+    msg('Loading…');
+    try {
+      var r = await ZBApi.call(st.tab, { org: st.org, q: $('q').value.trim(), page: st.page });
+      var html = r.items.map(function (x) {
+        if (st.tab === 'invoices') {
+          var paid = Number(x.balance) === 0;
+          return '<li data-id="' + esc(x.invoice_id) + '"><div><div class="n">' + esc(x.invoice_number) + '</div><div class="s">' + esc(x.customer_name) + ' · ' + esc(x.date) +
+            '</div></div><div class="a">' + esc(x.currency_code) + ' ' + fmt(x.total) + '<div class="st' + (paid ? ' paid' : '') + '">' + (paid ? 'Paid' : 'Due ' + fmt(x.balance)) + '</div></div></li>';
+        }
+        return '<li data-id="' + esc(x.payment_id) + '"><div><div class="n">Receipt No. ' + esc(x.payment_number) + '</div><div class="s">' + esc(x.customer_name) + ' · ' + esc(x.date) +
+          (x.invoice_numbers ? ' · ' + esc(x.invoice_numbers) : '') + '</div></div><div class="a">' + esc(x.currency_code || '') + ' ' + fmt(x.amount) + '<div class="st paid">' + esc(x.payment_mode || '') + '</div></div></li>';
+      }).join('');
+      $('list').insertAdjacentHTML('beforeend', html);
+      $('more').style.display = r.more ? 'block' : 'none';
+      msg(!$('list').children.length ? 'Nothing found.' : '');
+    } catch (e) {
+      if (e.auth) return boot();
+      msg(e.message, true);
+    }
+  }
+
+  $('keyBtn').onclick = function () { ZBApi.setKey($('key').value.trim()); $('gateMsg').textContent = ''; boot(); };
+  $('key').onkeydown = function (e) { if (e.key === 'Enter') $('keyBtn').onclick(); };
+  $('org').onchange = function () { st.org = this.value; remember('zbp_org', st.org); load(true); };
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      st.tab = b.dataset.t; load(true);
+    };
+  });
+  var t; $('q').oninput = function () { clearTimeout(t); t = setTimeout(function () { load(true); }, 400); };
+  $('more').onclick = function () { st.page++; load(false); };
+  $('list').onclick = function (e) {
+    var li = e.target.closest('li'); if (!li) return;
+    location.href = './view.html?org=' + encodeURIComponent(st.org) + '&type=' + (st.tab === 'invoices' ? 'invoice' : 'payment') + '&id=' + encodeURIComponent(li.dataset.id);
+  };
+  $('blank').onclick = function () { location.href = './view.html?org=' + encodeURIComponent(st.org) + '&type=blank'; };
+  boot();
+})();
+</script>
+</body>
+</html>

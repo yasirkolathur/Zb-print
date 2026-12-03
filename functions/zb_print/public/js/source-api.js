@@ -1,0 +1,31 @@
+/* Data source for the hosted portal: calls this function's own /api routes. */
+(function (root) {
+  'use strict';
+  var KEY = 'zbp_key';
+  function getKey() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return root.__zbpKey || ''; } }
+  function setKey(k) { try { localStorage.setItem(KEY, k); } catch (e) { root.__zbpKey = k; } }
+
+  async function call(path, params) {
+    var u = new URL('api/' + path, location.href);
+    Object.keys(params || {}).forEach(function (k) { if (params[k] !== undefined && params[k] !== '') u.searchParams.set(k, params[k]); });
+    var r = await fetch(u, { headers: { 'x-zbp-key': getKey() } });
+    var j = await r.json().catch(function () { return {}; });
+    if (r.status === 401) { var e = new Error('Access key needed'); e.auth = true; throw e; }
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    return j;
+  }
+
+  root.ZBApi = { call: call, getKey: getKey, setKey: setKey };
+
+  root.ZBSourceApi = function (org, ctx) {
+    var q = { org: org };
+    return {
+      context: async function () { return ctx; },
+      org: function () { return call('org', q); },
+      invoice: function (id) { return call('invoices/' + id, q); },
+      contact: function (id) { return id ? call('contacts/' + id, q) : Promise.resolve(null); },
+      payment: function (id) { return call('payments/' + id, q); },
+      customerPayments: async function (cid) { return (await call('payments', { org: org, customer_id: cid })).items; }
+    };
+  };
+})(window);
