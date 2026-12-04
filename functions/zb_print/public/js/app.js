@@ -37,6 +37,7 @@
     $('#page').innerHTML = html;
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.dataset.doc === state.doc); });
     $('#paysel').style.display = state.doc === 'receipt' ? '' : 'none';
+    var eb = document.getElementById('btnEdit'); if (eb) eb.style.display = state.doc === 'invoice' && state.data.invoice ? '' : 'none';
     setTimeout(fit, 30);
   }
 
@@ -157,5 +158,10 @@
     window.addEventListener('resize', fit);
   }
 
-  root.ZBApp = { start: start };
+  root.ZBApp = {
+    start: start,
+    current: function () { return state.doc; },
+    invoice: function () { return state.data.invoice; },
+    replaceInvoice: function (inv) { state.data.invoice = inv; state.doc = 'invoice'; render(); }
+  };
 })(window);

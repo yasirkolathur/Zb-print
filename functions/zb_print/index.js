@@ -25,12 +25,13 @@ const APPS = { books: '/books/v3', inventory: '/inventory/v1' };
 const appOf = (req) => (String((req && req.query && req.query.app) || '') === 'inventory' ? 'inventory' : 'books');
 const API = (req) => env('ZBP_API_DOMAIN', 'https://www.zohoapis.com') + APPS[appOf(req)];
 const SCOPES = 'ZohoBooks.settings.READ,ZohoBooks.invoices.READ,ZohoBooks.contacts.READ,ZohoBooks.customerpayments.READ,' +
-  'ZohoInventory.settings.READ,ZohoInventory.invoices.READ,ZohoInventory.contacts.READ,ZohoInventory.customerpayments.READ';
+  'ZohoInventory.settings.READ,ZohoInventory.invoices.READ,ZohoInventory.contacts.READ,ZohoInventory.customerpayments.READ,' +
+  'ZohoBooks.invoices.UPDATE,ZohoInventory.invoices.UPDATE';
 const TOKEN_KEY = 'zb_print/oauth.json';
 
 // ---------- token storage (Stratus, with env override) ----------
 let catalystLib = null;
-try { catalystLib = require('zcatalyst-sdk-node'); } catch (e) { /* local test */ }
+try { if (!process.env.ZBP_LOCAL) catalystLib = require('zcatalyst-sdk-node'); } catch (e) { /* local test */ }
 
 async function bucket(req) {
   const cat = catalystLib.initialize(req, { scope: 'admin' });
@@ -47,6 +48,26 @@ async function loadRefreshToken(req) {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')).refresh_token || null;
   } catch (e) { return null; }
 }
+async function readJson(req, key) {
+  if (!catalystLib) return null;
+  try {
+    const obj = await (await bucket(req)).getObject(key);
+    const chunks = [];
+    for await (const c of obj) chunks.push(Buffer.from(c));
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch (e) { return null; }
+}
+async function writeJson(req, key, data) {
+  if (!catalystLib) { memStore[key] = data; return; }
+  await (await bucket(req)).putObject(key, JSON.stringify(data));
+}
+const memStore = {};
+const timeKey = (org, id) => 'zb_print/issue-times/' + org + '/' + id + '.json';
+async function readIssueTime(req, org, id) {
+  if (!catalystLib) return memStore[timeKey(org, id)] || null;
+  return readJson(req, timeKey(org, id));
+}
+
 async function saveRefreshToken(req, token) {
   const b = await bucket(req);
   await b.putObject(TOKEN_KEY, JSON.stringify({ refresh_token: token, saved: new Date().toISOString() }));
@@ -68,10 +89,12 @@ async function accessToken(req) {
   return access.token;
 }
 
-async function books(req, p, query) {
+async function books(req, p, query, method, body) {
   const url = new URL(API(req) + p);
   Object.entries(query || {}).forEach(([k, v]) => { if (v !== undefined && v !== '') url.searchParams.set(k, v); });
-  const r = await fetch(url, { headers: { Authorization: 'Zoho-oauthtoken ' + (await accessToken(req)) } });
+  const opts = { method: method || 'GET', headers: { Authorization: 'Zoho-oauthtoken ' + (await accessToken(req)) } };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch(url, opts);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || (j.code !== undefined && j.code !== 0)) {
     const e = new Error(j.message || 'Zoho Books error ' + r.status); if (r.status === 401) e.message = 'Zoho ' + appOf(req) + ' access not granted – run /setup again. (' + e.message + ')';
@@ -123,7 +146,48 @@ api.get('/invoices', wrap(async (req, res) => {
     more: !!(j.page_context && j.page_context.has_more_page)
   });
 }));
-api.get('/invoices/:id', wrap(async (req, res) => res.json((await books(req, '/invoices/' + idOf(req), { organization_id: orgOf(req) })).invoice)));
+api.get('/invoices/:id', wrap(async (req, res) => {
+  const org = orgOf(req), id = idOf(req);
+  const inv = (await books(req, '/invoices/' + id, { organization_id: org })).invoice;
+  const t = await readIssueTime(req, org, id);
+  if (t && t.date === inv.date) inv.issue_time = t.time;
+  res.json(inv);
+}));
+
+// Edit: invoice number and date are saved in Zoho; the issue time is kept by the portal.
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+api.put('/invoices/:id', express.json({ limit: '10kb' }), wrap(async (req, res) => {
+  const org = orgOf(req), id = idOf(req), b = req.body || {};
+  const number = String(b.invoice_number || '').trim(), date = String(b.date || ''), time = String(b.issue_time || '');
+  if (!number || number.length > 100) { const e = new Error('Invoice number is required'); e.status = 400; throw e; }
+  if (!DATE_RE.test(date)) { const e = new Error('Date must be YYYY-MM-DD'); e.status = 400; throw e; }
+  if (time && !TIME_RE.test(time)) { const e = new Error('Time must be HH:MM or HH:MM:SS'); e.status = 400; throw e; }
+  const cur = (await books(req, '/invoices/' + id, { organization_id: org })).invoice;
+  if (cur.invoice_number !== number || cur.date !== date) {
+    // send every existing line so Zoho keeps them unchanged
+    const lines = (cur.line_items || []).map((li) => {
+      const o = { line_item_id: li.line_item_id, description: li.description, rate: li.rate, quantity: li.quantity };
+      ['item_id', 'name', 'unit', 'tax_id', 'discount', 'account_id', 'item_order'].forEach((k) => { if (li[k] !== undefined && li[k] !== '') o[k] = li[k]; });
+      return o;
+    });
+    const body = { customer_id: cur.customer_id, invoice_number: number, date: date, line_items: lines };
+    if (cur.due_date && cur.due_date < date) body.due_date = date;
+    await books(req, '/invoices/' + id, { organization_id: org, ignore_auto_number_generation: cur.invoice_number !== number ? 'true' : '' }, 'PUT', body);
+  }
+  let timeWarning = '';
+  if (time) {
+    try { await writeJson(req, timeKey(org, id), { date: date, time: time.length === 5 ? time + ':00' : time, saved: new Date().toISOString() }); }
+    catch (e) { timeWarning = 'the time could not be saved (' + e.message + ')'; }
+  }
+  const inv = (await books(req, '/invoices/' + id, { organization_id: org })).invoice;
+  const t = await readIssueTime(req, org, id);
+  if (t && t.date === inv.date) inv.issue_time = t.time;
+  const warns = [];
+  if (timeWarning) warns.push(timeWarning);
+  if (Math.abs(Number(inv.total) - Number(cur.total)) > 0.001) warns.push('total changed from ' + cur.total + ' to ' + inv.total);
+  if (warns.length) inv.__warning = warns.join('; ');
+  res.json(inv);
+}));
 api.get('/contacts/:id', wrap(async (req, res) => res.json((await books(req, '/contacts/' + idOf(req), { organization_id: orgOf(req) })).contact)));
 api.get('/payments', wrap(async (req, res) => {
   const q = { organization_id: orgOf(req), search_text: String(req.query.q || '').slice(0, 100), per_page: 50,

@@ -23,3 +23,11 @@ html, body { margin: 0; background: #e9eeec; font-family: Arial, Helvetica, sans
   .doc .ed { background: transparent !important; }
 }
 .bar .back { background: transparent; color: #fff; font-weight: bold; padding: 7px 6px; }
+
+.editor { margin: 10px auto; max-width: 520px; background: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.12); font-size: 14px; color: #173f3a; }
+.editor .et { font-weight: bold; margin-bottom: 8px; } .editor .et span { font-weight: normal; font-size: 12px; color: #567; }
+.editor label { display: block; margin: 6px 0; font-size: 13px; }
+.editor input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid #b9cdc6; border-radius: 8px; margin-top: 3px; }
+.editor .eb { display: flex; gap: 8px; margin-top: 10px; } .editor .eb button { flex: 1; font: inherit; padding: 10px; border: 0; border-radius: 8px; background: #d5e3de; color: #173f3a; }
+.editor .eb .save { background: #1a6b4f; color: #fff; font-weight: bold; } .editor .emsg { margin-top: 6px; color: #a12222; font-size: 13px; }
+@media print { .editor { display: none !important; } }

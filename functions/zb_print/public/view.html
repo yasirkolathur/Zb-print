@@ -16,10 +16,19 @@
   </div>
   <select id="paysel" style="display:none"></select>
   <span class="spacer"></span>
+  <button class="act" id="btnEdit" style="display:none;background:#b7791f">Edit</button>
   <button class="act" id="btnPdf">Download PDF</button>
   <button class="act" id="btnPrint">Print</button>
 </div>
 <div id="msg" class="msg"></div>
+<div id="editor" class="editor" style="display:none">
+  <div class="et">Edit invoice <span>– number and date are saved in Zoho; QR code updates</span></div>
+  <label>Invoice number<input id="eNum" maxlength="100"></label>
+  <label>Invoice date<input id="eDate" type="date"></label>
+  <label>Time<input id="eTime" type="time" step="1"></label>
+  <div class="eb"><button id="eCancel" type="button">Cancel</button><button id="eSave" type="button" class="save">Save to Zoho</button></div>
+  <div id="eMsg" class="emsg"></div>
+</div>
 <div class="stage" id="stage"><div class="page" id="page"></div></div>
 <div class="hint">Yellow-highlighted fields can be edited before printing.</div>
 <script src="./js/lib/qrcode.js"></script>
@@ -33,9 +42,33 @@
     var type = p.get('type'), id = p.get('id'), org = p.get('org'), app = p.get('app') || 'books';
     if (!ZBApi.getKey() || !org) { location.href = './index.html'; return; }
     var mode = type === 'payment' ? 'payment' : type === 'blank' ? 'blank' : 'invoice';
-    ZBApp.start(mode, ZBSourceApi(org, { invoice_id: id, payment_id: id }, app)).catch(function (e) {
+    var src = ZBSourceApi(org, { invoice_id: id, payment_id: id }, app);
+    ZBApp.start(mode, src).catch(function (e) {
       if (e && e.auth) location.href = './index.html';
     });
+    var $ = function (i) { return document.getElementById(i); };
+    $('btnEdit').onclick = function () {
+      var inv = ZBApp.invoice(); if (!inv) return;
+      var it = ZBPrint.issueTime(inv);
+      $('eNum').value = inv.invoice_number; $('eDate').value = inv.date; $('eTime').value = it.time;
+      $('eMsg').textContent = ''; $('editor').style.display = 'block';
+    };
+    $('eCancel').onclick = function () { $('editor').style.display = 'none'; };
+    $('eSave').onclick = async function () {
+      var inv = ZBApp.invoice();
+      var data = { invoice_number: $('eNum').value.trim(), date: $('eDate').value, issue_time: $('eTime').value };
+      if (!data.invoice_number || !data.date) { $('eMsg').textContent = 'Invoice number and date are required.'; return; }
+      if (!confirm('Save these changes to the invoice in Zoho?')) return;
+      $('eSave').disabled = true; $('eMsg').textContent = 'Saving to Zoho…';
+      try {
+        var updated = await src.saveInvoice(inv.invoice_id, data);
+        ZBApp.replaceInvoice(updated);
+        $('editor').style.display = 'none';
+        document.getElementById('msg').textContent = 'Saved in Zoho. Invoice and QR code updated.' + (updated.__warning ? ' Note: ' + updated.__warning : '');
+        document.getElementById('msg').style.display = 'block';
+      } catch (e) { $('eMsg').textContent = 'Not saved: ' + e.message; }
+      $('eSave').disabled = false;
+    };
   };
 </script>
 </body>

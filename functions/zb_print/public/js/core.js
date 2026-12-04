@@ -165,6 +165,7 @@
      otherwise a stable time in that window derived from the invoice id, so reprints always match. */
   function issueTime(inv) {
     var date = String(inv.date || '').slice(0, 10);
+    if (inv.issue_time && /^\d{2}:\d{2}:\d{2}$/.test(inv.issue_time)) return { date: date, time: inv.issue_time };
     var ct = String(inv.created_time || '');
     if (ct.slice(0, 10) === date) {
       var h = parseInt(ct.slice(11, 13), 10);
