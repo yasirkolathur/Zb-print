@@ -30,3 +30,5 @@ Optional per-organisation settings (Zoho Books > Settings > Organisation profile
 Customer Arabic name: contact's Arabic name field, or a line `Arabic name: ...` in the contact notes.
 
 Last deploy request: 2026-12-04T02:08:41Z
+
+> Note: each deploy clears this function's environment variables in Catalyst. Set them again after every deploy.
