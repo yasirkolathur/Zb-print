@@ -5,7 +5,6 @@ name: Deploy zb_print to Catalyst
 on:
   push:
     branches: [main]
-    paths-ignore: ["README.md"]
   workflow_dispatch:
 
 permissions:
