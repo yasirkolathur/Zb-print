@@ -128,7 +128,10 @@ api.use(requireKey);
 api.get('/check', (req, res) => res.json({ ok: true }));
 api.get('/orgs', wrap(async (req, res) => {
   const j = await books(req, '/organizations');
-  res.json((j.organizations || []).filter((o) => o.is_org_active !== false && o.user_status !== 3).map((o) => ({
+  const usable = (o) => o.is_org_active !== false && String(o.user_status) !== '3' &&
+    !/deleted|inactive|disabled/i.test(String(o.user_status_formatted || '')) &&
+    (!o.org_action || o.org_action === 'goto');
+  res.json((j.organizations || []).filter(usable).map((o) => ({
     organization_id: o.organization_id, name: o.name, plan: o.plan_name, mode: o.mode
   })));
 }));

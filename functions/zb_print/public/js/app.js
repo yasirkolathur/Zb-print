@@ -141,7 +141,7 @@
       msg('');
       render();
     } catch (e) {
-      msg('Could not load data from Zoho Books: ' + (e && e.message ? e.message : e), true);
+      msg('Could not load data from Zoho: ' + (e && e.message ? e.message : e), true);
       throw e;
     }
 
