@@ -21,8 +21,11 @@ const crypto = require('crypto');
 const app = express();
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
 const ACCOUNTS = () => env('ZBP_ACCOUNTS_SERVER', 'https://accounts.zoho.com');
-const API = () => env('ZBP_API_DOMAIN', 'https://www.zohoapis.com') + '/books/v3';
-const SCOPES = 'ZohoBooks.settings.READ,ZohoBooks.invoices.READ,ZohoBooks.contacts.READ,ZohoBooks.customerpayments.READ';
+const APPS = { books: '/books/v3', inventory: '/inventory/v1' };
+const appOf = (req) => (String((req && req.query && req.query.app) || '') === 'inventory' ? 'inventory' : 'books');
+const API = (req) => env('ZBP_API_DOMAIN', 'https://www.zohoapis.com') + APPS[appOf(req)];
+const SCOPES = 'ZohoBooks.settings.READ,ZohoBooks.invoices.READ,ZohoBooks.contacts.READ,ZohoBooks.customerpayments.READ,' +
+  'ZohoInventory.settings.READ,ZohoInventory.invoices.READ,ZohoInventory.contacts.READ,ZohoInventory.customerpayments.READ';
 const TOKEN_KEY = 'zb_print/oauth.json';
 
 // ---------- token storage (Stratus, with env override) ----------
@@ -66,12 +69,13 @@ async function accessToken(req) {
 }
 
 async function books(req, p, query) {
-  const url = new URL(API() + p);
+  const url = new URL(API(req) + p);
   Object.entries(query || {}).forEach(([k, v]) => { if (v !== undefined && v !== '') url.searchParams.set(k, v); });
   const r = await fetch(url, { headers: { Authorization: 'Zoho-oauthtoken ' + (await accessToken(req)) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || (j.code !== undefined && j.code !== 0)) {
-    const e = new Error(j.message || 'Zoho Books error ' + r.status); e.status = r.status === 401 ? 502 : (r.status || 502); throw e;
+    const e = new Error(j.message || 'Zoho Books error ' + r.status); if (r.status === 401) e.message = 'Zoho ' + appOf(req) + ' access not granted – run /setup again. (' + e.message + ')';
+    e.status = r.status === 401 ? 502 : (r.status || 502); throw e;
   }
   return j;
 }

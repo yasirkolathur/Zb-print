@@ -17,15 +17,15 @@
 
   root.ZBApi = { call: call, getKey: getKey, setKey: setKey };
 
-  root.ZBSourceApi = function (org, ctx) {
-    var q = { org: org };
+  root.ZBSourceApi = function (org, ctx, app) {
+    var q = { org: org, app: app || 'books' };
     return {
       context: async function () { return ctx; },
       org: function () { return call('org', q); },
       invoice: function (id) { return call('invoices/' + id, q); },
       contact: function (id) { return id ? call('contacts/' + id, q) : Promise.resolve(null); },
       payment: function (id) { return call('payments/' + id, q); },
-      customerPayments: async function (cid) { return (await call('payments', { org: org, customer_id: cid })).items; }
+      customerPayments: async function (cid) { return (await call('payments', { org: org, app: q.app, customer_id: cid })).items; }
     };
   };
 })(window);

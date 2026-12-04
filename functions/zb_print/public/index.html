@@ -12,6 +12,9 @@
   header h1 { margin: 0 0 8px; font-size: 17px; }
   select, input, button { font: inherit; font-size: 15px; border-radius: 8px; border: 0; padding: 10px 12px; }
   header select { width: 100%; }
+  .apps { display: flex; gap: 6px; margin-bottom: 8px; }
+  .apps button { flex: 1; background: #2c5c55; color: #d8ece5; }
+  .apps button.on { background: #fff; color: var(--d); font-weight: bold; }
   .tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
   .tabs button { flex: 1; background: #d5e3de; color: var(--d); }
   .tabs button.on { background: var(--g); color: #fff; font-weight: bold; }
@@ -43,6 +46,10 @@
 <div id="main" style="display:none">
   <header>
     <h1>Invoices &amp; Receipts</h1>
+    <div class="apps">
+      <button data-app="books">Zoho Books</button>
+      <button data-app="inventory">Zoho Inventory</button>
+    </div>
     <select id="org"></select>
   </header>
   <div class="tabs">
@@ -60,7 +67,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var st = { tab: 'invoices', page: 1, org: '' };
+  var st = { tab: 'invoices', page: 1, org: '', app: 'books' };
   var fmt = function (v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var remember = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -76,9 +83,12 @@
       return;
     }
     $('gate').style.display = 'none'; $('main').style.display = 'block';
+    st.app = remember('zbp_app') === 'inventory' ? 'inventory' : 'books';
+    document.querySelectorAll('.apps button').forEach(function (b) { b.classList.toggle('on', b.dataset.app === st.app); });
+    $('org').innerHTML = ''; $('list').innerHTML = '';
     msg('Loading organisations…');
     try {
-      var orgs = await ZBApi.call('orgs');
+      var orgs = await ZBApi.call('orgs', { app: st.app });
       $('org').innerHTML = orgs.map(function (o) { return '<option value="' + esc(o.organization_id) + '">' + esc(o.name) + '</option>'; }).join('');
       var last = remember('zbp_org');
       if (last && orgs.some(function (o) { return o.organization_id === last; })) $('org').value = last;
@@ -91,7 +101,7 @@
     if (reset) { st.page = 1; $('list').innerHTML = ''; }
     msg('Loading…');
     try {
-      var r = await ZBApi.call(st.tab, { org: st.org, q: $('q').value.trim(), page: st.page });
+      var r = await ZBApi.call(st.tab, { org: st.org, app: st.app, q: $('q').value.trim(), page: st.page });
       var html = r.items.map(function (x) {
         if (st.tab === 'invoices') {
           var paid = Number(x.balance) === 0;
@@ -123,9 +133,12 @@
   $('more').onclick = function () { st.page++; load(false); };
   $('list').onclick = function (e) {
     var li = e.target.closest('li'); if (!li) return;
-    location.href = './view.html?org=' + encodeURIComponent(st.org) + '&type=' + (st.tab === 'invoices' ? 'invoice' : 'payment') + '&id=' + encodeURIComponent(li.dataset.id);
+    location.href = './view.html?app=' + st.app + '&org=' + encodeURIComponent(st.org) + '&type=' + (st.tab === 'invoices' ? 'invoice' : 'payment') + '&id=' + encodeURIComponent(li.dataset.id);
   };
-  $('blank').onclick = function () { location.href = './view.html?org=' + encodeURIComponent(st.org) + '&type=blank'; };
+  $('blank').onclick = function () { location.href = './view.html?app=' + st.app + '&org=' + encodeURIComponent(st.org) + '&type=blank'; };
+  document.querySelectorAll('.apps button').forEach(function (b) {
+    b.onclick = function () { if (b.dataset.app === st.app) return; remember('zbp_app', b.dataset.app); boot(); };
+  });
   boot();
 })();
 </script>

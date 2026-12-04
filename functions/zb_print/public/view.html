@@ -30,10 +30,10 @@
 <script>
   window.onload = function () {
     var p = new URLSearchParams(location.search);
-    var type = p.get('type'), id = p.get('id'), org = p.get('org');
+    var type = p.get('type'), id = p.get('id'), org = p.get('org'), app = p.get('app') || 'books';
     if (!ZBApi.getKey() || !org) { location.href = './index.html'; return; }
     var mode = type === 'payment' ? 'payment' : type === 'blank' ? 'blank' : 'invoice';
-    ZBApp.start(mode, ZBSourceApi(org, { invoice_id: id, payment_id: id })).catch(function (e) {
+    ZBApp.start(mode, ZBSourceApi(org, { invoice_id: id, payment_id: id }, app)).catch(function (e) {
       if (e && e.auth) location.href = './index.html';
     });
   };
