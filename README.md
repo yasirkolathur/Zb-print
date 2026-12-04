@@ -28,3 +28,5 @@ Open `.../server/zb_print/` → enter access key → choose organisation → Inv
 Optional per-organisation settings (Zoho Books > Settings > Organisation profile > custom fields):
 `BRAND` (header title), `ARABIC NAME`, `COLOR`; any field labelled bank/IBAN/account is printed under the totals.
 Customer Arabic name: contact's Arabic name field, or a line `Arabic name: ...` in the contact notes.
+
+Last deploy request: 2026-12-04T02:08:41Z
