@@ -80,8 +80,7 @@ jobs:
             sleep 2
           done
           sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi "token" || true
-          if ! /tmp/cat whoami --dc us > /tmp/whoami.log 2>&1; then
-            cat /tmp/whoami.log
+          if [ "$(cat /tmp/login.exit 2>/dev/null)" != "0" ] || grep -qi "unable\|error\|try logging in once again" /tmp/login.log; then
             /tmp/status.sh "LOGIN_FAILED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi token | tail -15 | tr '\n' ' ')"
             exit 1
           fi
