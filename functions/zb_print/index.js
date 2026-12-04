@@ -30,7 +30,7 @@ let catalystLib = null;
 try { catalystLib = require('zcatalyst-sdk-node'); } catch (e) { /* local test */ }
 
 async function bucket(req) {
-  const cat = catalystLib.initialize(req);
+  const cat = catalystLib.initialize(req, { scope: 'admin' });
   return cat.stratus().bucket(env('ZBP_BUCKET', 'customermiddleware'));
 }
 async function loadRefreshToken(req) {
