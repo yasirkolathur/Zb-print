@@ -32,6 +32,10 @@ jobs:
       - name: Install Catalyst CLI and function dependencies
         run: |
           npm install -g zcatalyst-cli
+          # the CLI only polls ~1 minute for device approval; allow ~15 minutes so it can be approved from a phone
+          LOGIN_JS="$(npm root -g)/zcatalyst-cli/lib/authentication/login.js"
+          sed -i 's/++tkCtrl.retryCount > 30/++tkCtrl.retryCount > 400/' "$LOGIN_JS"
+          grep -q "retryCount > 400" "$LOGIN_JS"
           cd functions/zb_print && npm install --omit=dev
 
       - name: Status helper
@@ -58,9 +62,9 @@ jobs:
 
       - name: Sign in to Catalyst (device login)
         run: |
-          (printf 'n\n' | /tmp/cat login --no-localhost --dc us > /tmp/login.log 2>&1; echo "exit=$?" >> /tmp/login.log) &
+          (printf 'n\n' | /tmp/cat login --no-localhost --dc us > /tmp/login.log 2>&1; echo "$?" > /tmp/login.exit) &
           for i in $(seq 1 60); do
-            if grep -q "verification code" /tmp/login.log || grep -q "^exit=" /tmp/login.log; then break; fi
+            if grep -q "verification code" /tmp/login.log || [ -f /tmp/login.exit ]; then break; fi
             sleep 2
           done
           CLEAN=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log)
@@ -72,11 +76,12 @@ jobs:
           fi
           /tmp/status.sh "WAITING_FOR_APPROVAL url=${URL} code=${CODE}"
           for i in $(seq 1 450); do
-            if grep -q "^exit=" /tmp/login.log; then break; fi
+            if [ -f /tmp/login.exit ]; then break; fi
             sleep 2
           done
           sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi "token" || true
-          if ! grep -q "^exit=0" /tmp/login.log; then
+          if ! /tmp/cat whoami --dc us > /tmp/whoami.log 2>&1; then
+            cat /tmp/whoami.log
             /tmp/status.sh "LOGIN_FAILED $(sed 's/\x1b\[[0-9;]*m//g' /tmp/login.log | grep -vi token | tail -15 | tr '\n' ' ')"
             exit 1
           fi
