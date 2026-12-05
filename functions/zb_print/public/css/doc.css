@@ -22,7 +22,8 @@
 .doc .sec { color: var(--g); font-weight: bold; font-size: 7.8pt; border-bottom: 1px solid var(--b); padding-bottom: 2px; margin-bottom: 4px; }
 .doc .sec.mt { margin-top: 8px; }
 .doc .parties { margin-bottom: 14px; }
-.doc .items th { background: var(--d); color: #fff; font-size: 7.3pt; padding: 4px 3px; text-align: center; line-height: 1.25; }
+.doc .items th { background: var(--l); color: var(--d); font-weight: bold; font-size: 7.3pt; padding: 5px 3px; text-align: center; line-height: 1.25;
+  border-top: 1.4px solid var(--g); border-bottom: 1.4px solid var(--g); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc .items td { padding: 5px 4px; font-size: 7.8pt; border-bottom: 1px solid var(--row); vertical-align: middle; }
 .doc .items td.desc { background: #f3f7f5; width: 30%; }
 .doc .items td.tx2 { background: #f3f7f5; }
