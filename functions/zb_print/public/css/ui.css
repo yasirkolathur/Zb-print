@@ -31,3 +31,6 @@ html, body { margin: 0; background: #e9eeec; font-family: Arial, Helvetica, sans
 .editor .eb { display: flex; gap: 8px; margin-top: 10px; } .editor .eb button { flex: 1; font: inherit; padding: 10px; border: 0; border-radius: 8px; background: #d5e3de; color: #173f3a; }
 .editor .eb .save { background: #1a6b4f; color: #fff; font-weight: bold; } .editor .emsg { margin-top: 6px; color: #a12222; font-size: 13px; }
 @media print { .editor { display: none !important; } }
+
+.bar #tplsel { background: #fff; color: #173f3a; max-width: 210px; }
+@media print { .page .tdoc { box-shadow: none; } }

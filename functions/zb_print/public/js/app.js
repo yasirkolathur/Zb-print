@@ -29,16 +29,29 @@
   function render() {
     var d = state.data, html = '';
     if (state.doc === 'invoice') {
-      html = ZBPrint.renderInvoice(d.org, d.invoice, d.contact);
+      html = (root.ZBTemplates || ZBPrint).renderInvoice(d.org, d.invoice, d.contact);
     } else {
       var pay = state.payId ? d.payments[state.payId] : blankPayment();
-      html = ZBPrint.renderReceipt(d.org, pay, state.payId ? (d.payContact || d.contact) : d.contact);
+      html = (root.ZBTemplates || ZBPrint).renderReceipt(d.org, pay, state.payId ? (d.payContact || d.contact) : d.contact);
     }
     $('#page').innerHTML = html;
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.dataset.doc === state.doc); });
     $('#paysel').style.display = state.doc === 'receipt' ? '' : 'none';
+    fillTemplateSelect();
     var eb = document.getElementById('btnEdit'); if (eb) eb.style.display = state.doc === 'invoice' && state.data.invoice ? '' : 'none';
     setTimeout(fit, 30);
+  }
+
+  function fillTemplateSelect() {
+    var sel = document.getElementById('tplsel'), T = root.ZBTemplates;
+    if (!sel || !T) return;
+    var list = state.doc === 'invoice' ? T.invoiceList : T.receiptList;
+    var cur = state.doc === 'invoice' ? T.getInvoice() : T.getReceipt();
+    sel.innerHTML = list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
+    sel.onchange = function () {
+      if (state.doc === 'invoice') T.setInvoice(this.value); else T.setReceipt(this.value);
+      render();
+    };
   }
 
   function blankPayment() {
@@ -72,7 +85,7 @@
   }
 
   function downloadPdf() {
-    var el = $('#page .doc');
+    var el = $('#page .doc') || $('#page .tdoc');
     if (!el || !root.html2pdf) return window.print();
     msg('Preparing PDF…');
     var page = $('#page'), t = page.style.transform;

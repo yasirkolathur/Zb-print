@@ -1,0 +1,151 @@
+/* Black & white A4 templates for thermal page printers. Pure black, no grey fills, crisp lines. */
+@font-face { font-family: "NotoAr"; src: url("../fonts/noto-sans-arabic-arabic-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "NotoAr"; src: url("../fonts/noto-sans-arabic-arabic-700-normal.woff2") format("woff2"); font-weight: 700; }
+.tdoc { width: 186mm; height: 273mm; padding: 12mm; box-sizing: content-box; background: #fff; color: #000; overflow: hidden;
+  font-family: Arial, "Liberation Sans", Helvetica, "NotoAr", sans-serif; font-size: 9pt; line-height: 1.35; }
+.tdoc .ar, .tdoc[dir="rtl"] { font-family: "NotoAr", Arial, sans-serif; }
+.tdoc table { border-collapse: collapse; width: 100%; }
+.tdoc td, .tdoc th { vertical-align: top; }
+.tdoc .r { text-align: right; } .tdoc .c { text-align: center; } .tdoc .b { font-weight: bold; }
+.tdoc i { font-style: normal; font-size: 7.3pt; display: block; }
+.tdoc .grid td, .tdoc .grid th { border: 1px solid #000; padding: 4px 5px; }
+.tdoc .sigs { margin-top: 28px; } .tdoc .sigs td { border-top: 1px solid #000; padding-top: 4px; font-size: 8pt; font-weight: bold; width: 33%; }
+.tdoc .sigs td + td { border-left: 18px solid #fff; }
+.tdoc .ed { outline: none; }
+@media screen { .tdoc .ed:focus, .tdoc .ed:hover { background: #fff3c4; } }
+
+/* T1 centered classic */
+.t1 .t1-head { text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; }
+.t1-brand { font-size: 20pt; font-weight: bold; letter-spacing: 1px; }
+.t1-seller { font-size: 8pt; line-height: 1.5; }
+.t1 .t1-title { text-align: center; margin: 10px 0; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0; font-size: 14pt; font-weight: bold; letter-spacing: 1px; }
+.t1 .t1-meta td { width: 25%; } .t1 .t1-meta b { font-size: 9.5pt; }
+.t1 .t1-cust { margin-top: 6px; } .t1 .t1-cust .lbl { width: 14%; font-size: 7.6pt; font-weight: bold; }
+.t1 .items { margin-top: 10px; } .t1 .items th { border-bottom: 2px solid #000; font-size: 7.6pt; }
+.t1 .items td { font-size: 8.4pt; }
+.t1 .t1-foot { margin-top: 10px; } .t1 .qrcell { width: 140px; } .t1 .qrcell svg { width: 130px; height: 130px; border: 1px solid #000; padding: 3px; }
+.t1 .words { padding: 0 10px; font-size: 8pt; } .t1 .notes { margin-top: 8px; border-top: 1px solid #000; padding-top: 4px; }
+.t1 .totcell { width: 42%; } .t1 .tot td { font-size: 8.5pt; } .t1 .tot tr.big td { font-size: 11pt; font-weight: bold; border-width: 2px; }
+
+/* T2 ledger side panel */
+.t2 .t2-wrap > tbody > tr > td { vertical-align: top; }
+.t2 .side { width: 30%; border-right: 2px solid #000; padding-right: 10px; }
+.t2 .main { padding-left: 12px; }
+.t2-brand { font-size: 17pt; font-weight: bold; } .t2-seller { font-size: 7.6pt; line-height: 1.5; margin: 4px 0 12px; }
+.t2-title { font-size: 15pt; font-weight: bold; border-top: 3px solid #000; border-bottom: 1px solid #000; padding: 6px 0; margin-bottom: 8px; line-height: 1.3; }
+.t2 .kv { border-bottom: 1px dotted #000; padding: 5px 0; } .t2 .kv b { font-size: 10pt; }
+.t2-qr { margin-top: 14px; } .t2-qr svg { width: 150px; height: 150px; }
+.t2-cust { border: 1px solid #000; padding: 6px 8px; font-size: 8.5pt; margin-bottom: 10px; } .t2-cust b { font-size: 10pt; }
+.t2 .items th { border-top: 2px solid #000; border-bottom: 1px solid #000; padding: 4px; font-size: 7.6pt; text-align: left; }
+.t2 .items td { border-bottom: 1px dotted #000; padding: 5px 4px; font-size: 8.6pt; }
+.t2 .items small { display: block; font-size: 7.4pt; }
+.t2-tot { margin-top: 10px; } .t2-tot td { padding: 4px; border-bottom: 1px dotted #000; font-size: 9pt; }
+.t2-tot tr.big td { font-size: 13pt; font-weight: bold; border-top: 2px solid #000; border-bottom: 3px double #000; }
+.t2-words { margin-top: 8px; font-size: 8pt; } .t2-notes { margin-top: 8px; font-size: 8pt; border-left: 2px solid #000; padding-left: 6px; }
+
+/* T3 arabic first */
+.t3 { font-size: 9.2pt; }
+.t3 .en { font-family: Arial, sans-serif; font-size: 8pt; }
+.t3 small { display: block; font-family: Arial, sans-serif; font-size: 7pt; font-weight: normal; }
+.t3-head td { vertical-align: middle; } .t3-brand { font-size: 17pt; font-weight: bold; }
+.t3-qr { width: 140px; text-align: left; } .t3-qr svg { width: 120px; height: 120px; }
+.t3-title { text-align: center; font-size: 16pt; font-weight: bold; border-top: 3px double #000; border-bottom: 3px double #000; margin: 8px 0; padding: 3px; }
+.t3-title small { display: inline; font-size: 10pt; margin-right: 8px; }
+.t3-two > tbody > tr > td { width: 50%; padding: 0 4px; }
+.t3-f th { text-align: right; width: 34%; padding: 4px; border-bottom: 1px solid #000; font-size: 8.4pt; }
+.t3-f td { padding: 4px; border-bottom: 1px solid #000; }
+.t3 .items { margin-top: 10px; } .t3 .items th { font-size: 8.4pt; border-bottom: 2px solid #000; }
+.t3 .items td { font-size: 8.6pt; } .t3 .num { text-align: left; direction: ltr; font-family: Arial, sans-serif; }
+.t3-foot { margin-top: 10px; } .t3-words { padding-left: 10px; font-size: 8.6pt; }
+.t3-notes { margin-top: 8px; border-top: 1px solid #000; padding-top: 4px; }
+.t3-totc { width: 45%; } .t3 .tot tr.big td { font-size: 12pt; font-weight: bold; border-width: 2px; }
+.t3 .sigs td + td { border-left: 0; border-right: 18px solid #fff; }
+
+/* T4 simple large type */
+.t4 { font-size: 10.5pt; }
+.t4-head td { vertical-align: top; } .t4-brand { font-size: 22pt; font-weight: bold; } .t4-seller { font-size: 8pt; line-height: 1.5; }
+.t4-titlec { text-align: right; width: 42%; } .t4-title { font-size: 18pt; font-weight: bold; } .t4-title.ar { font-family: "NotoAr", Arial, sans-serif; font-size: 16pt; }
+.t4-no { font-size: 15pt; font-weight: bold; border: 2px solid #000; display: inline-block; padding: 2px 10px; margin: 6px 0 2px; }
+.t4-cust { margin: 14px 0 10px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 6px 0; font-size: 10pt; } .t4-cust b { font-size: 12pt; }
+.t4 .items th { font-size: 9pt; border-bottom: 2px solid #000; padding: 6px 4px; text-align: left; } .t4 .items th.r { text-align: right; } .t4 .items th.c { text-align: center; }
+.t4 .items td { padding: 8px 4px; border-bottom: 1px solid #000; font-size: 10.5pt; }
+.t4-sum { margin-top: 14px; } .t4-qr { width: 160px; } .t4-qr svg { width: 150px; height: 150px; }
+.t4-sum .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dotted #000; font-size: 11pt; }
+.t4-sum .row.grand { font-size: 17pt; font-weight: bold; border-top: 3px solid #000; border-bottom: 3px solid #000; padding: 8px 0; }
+.t4-words { font-size: 8.5pt; margin-top: 8px; } .t4-notes { margin-top: 12px; font-size: 9pt; border: 1px solid #000; padding: 6px; }
+
+/* R1 cheque style */
+.r1-frame { border: 2px solid #000; padding: 10mm; height: 100%; box-sizing: border-box; }
+.r1-head td { vertical-align: top; } .r1-titlec { width: 40%; text-align: right; }
+.r1-title { font-size: 18pt; font-weight: bold; } .r1-title.ar { font-family: "NotoAr", Arial, sans-serif; font-size: 17pt; }
+.r1-no { margin-top: 8px; } .r1-no td { text-align: left; font-size: 9pt; }
+.r1-amt { margin: 16px 0 10px auto; width: 60%; border: 3px double #000; padding: 8px 12px; font-size: 18pt; display: flex; justify-content: space-between; }
+.r1-lines { margin-top: 10px; } .r1-lines td { padding: 12px 4px 3px; vertical-align: bottom; }
+.r1-lines .en { width: 22%; font-weight: bold; white-space: nowrap; } .r1-lines .arl { width: 22%; text-align: right; font-weight: bold; white-space: nowrap; }
+.r1-lines .v { border-bottom: 1px dotted #000; }
+.tdoc .ck { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #000; vertical-align: middle; margin: 0 4px 0 2px; }
+.tdoc .ck.on { background: #000; box-shadow: inset 0 0 0 2px #fff; }
+.r1 .sigs { margin-top: 60px; }
+
+/* R2 two copies */
+.r2-half { height: 128mm; box-sizing: border-box; border: 1.5px solid #000; padding: 6mm; }
+.r2-head td { vertical-align: top; } .r2-seller { font-size: 7.6pt; } .r2 .t4-brand { font-size: 16pt; }
+.r2-titlec { text-align: right; } .r2-title { font-size: 12pt; font-weight: bold; } .r2-label { font-size: 8pt; border: 1px solid #000; display: inline-block; padding: 1px 8px; margin-top: 3px; }
+.r2-grid { margin-top: 8px; } .r2-grid th { width: 22%; text-align: left; font-size: 8pt; } .r2-grid td { font-size: 9pt; }
+.r2-amt { font-size: 13pt; }
+.r2 .sigs { margin-top: 22px; }
+.r2-cut { text-align: center; font-size: 8pt; margin: 3mm 0; letter-spacing: 1px; white-space: nowrap; overflow: hidden; }
+
+@media print { @page { size: A4; margin: 0; } .tdoc .ed { background: transparent !important; } }
+
+.tdoc .opt { display: inline-block; white-space: nowrap; margin-right: 12px; }
+.t3 { line-height: 1.25; }
+.t3-f th, .t3-f td { padding: 3px 4px; font-size: 8.2pt; }
+.t3-title { margin: 6px 0; }
+.t3 .items td { padding: 3px 5px; }
+.t3 .sigs { margin-top: 18px; }
+
+/* T5 boxed blocks */
+.t5-top { border: 2px solid #000; } .t5-top td { vertical-align: middle; padding: 8px; }
+.t5-top .t5-mid { border-left: 1px solid #000; border-right: 1px solid #000; text-align: center; width: 34%; }
+.t5-brand { font-size: 17pt; font-weight: bold; } .t5-small { font-size: 7.6pt; line-height: 1.45; }
+.t5-title { font-size: 14pt; font-weight: bold; } .t5-title.ar { font-family: "NotoAr", Arial, sans-serif; font-size: 13pt; }
+.t5-no { font-size: 13pt; font-weight: bold; margin-top: 4px; letter-spacing: .5px; }
+.t5-q { width: 130px; text-align: center; } .t5-q svg { width: 115px; height: 115px; }
+.t5-blocks { margin-top: 8px; border-collapse: separate !important; border-spacing: 0; }
+.t5-blocks td { border: 1px solid #000; padding: 6px 8px; width: 60%; font-size: 8.6pt; } .t5-blocks td.t5-det { width: 40%; border-left: 0; line-height: 1.6; }
+.t5-h { font-size: 7.4pt; font-weight: bold; letter-spacing: .6px; border-bottom: 1px solid #000; margin-bottom: 4px; padding-bottom: 2px; }
+.t5-items { margin-top: 10px; border: 2px solid #000; } .t5-items th { border-bottom: 2px solid #000; border-right: 1px solid #000; padding: 4px; font-size: 7.6pt; }
+.t5-items td { border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 5px; font-size: 8.4pt; }
+.t5-bottom { margin-top: 10px; } .t5-w { padding-right: 12px; font-size: 8.2pt; }
+.t5-t { width: 42%; border: 2px solid #000; padding: 4px 8px; }
+.t5-t .tr { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #000; font-size: 9pt; }
+.t5-t .tr:last-child { border-bottom: 0; } .t5-t .tr.grand { font-size: 13pt; font-weight: bold; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+
+/* T6 till receipt column */
+.t6 .t6-col { width: 105mm; margin: 0 auto; font-family: "Courier New", Courier, monospace; font-size: 9.5pt; }
+.t6 .ar { font-family: "NotoAr", Arial, sans-serif; font-size: 8.5pt; }
+.t6-c { text-align: center; } .t6-brand { font-size: 18pt; font-weight: bold; font-family: Arial, sans-serif; } .t6-small { font-size: 7.6pt; line-height: 1.45; font-family: Arial, sans-serif; }
+.t6-rule { text-align: center; letter-spacing: 1px; overflow: hidden; white-space: nowrap; margin: 3px 0; }
+.t6-title { font-weight: bold; font-size: 11pt; margin: 2px 0 4px; }
+.t6-line { display: flex; justify-content: space-between; gap: 8px; } .t6-line.sub { font-size: 8.4pt; }
+.t6-line.grand { font-size: 13pt; font-weight: bold; }
+.t6-item { margin: 3px 0 5px; } .t6-cust { font-size: 9pt; }
+.t6-words { font-size: 8pt; margin: 6px 0; font-family: Arial, sans-serif; } .t6-qr svg { width: 140px; height: 140px; margin: 6px 0; }
+
+/* T7 formal framed */
+.t7-frame { border: 4px double #000; padding: 7mm; height: 100%; box-sizing: border-box; }
+.t7-head td { vertical-align: middle; } .t7-l { width: 40%; } .t7-r { width: 40%; text-align: right; } .t7-q { text-align: center; } .t7-q svg { width: 105px; height: 105px; }
+.t7-brand { font-size: 12pt; font-weight: bold; } .t7-brand.ar { font-family: "NotoAr", Arial, sans-serif; font-size: 13pt; }
+.t7-title { display: flex; justify-content: space-between; border-top: 2px solid #000; border-bottom: 2px solid #000; margin: 8px 0; padding: 4px 2px; font-size: 14pt; font-weight: bold; }
+.t7-title .ar { font-family: "NotoAr", Arial, sans-serif; }
+.t7-f td { border-bottom: 1px solid #000; padding: 3px 4px; font-size: 8.4pt; vertical-align: middle; }
+.t7-f .en { width: 24%; font-weight: bold; } .t7-f .arl { width: 24%; text-align: right; font-weight: bold; }
+.t7-items { margin-top: 10px; } .t7-items th { font-size: 7.4pt; border-bottom: 2px solid #000; } .t7-items td { font-size: 8.4pt; padding: 3px 4px; }
+.t7-tot { margin-top: 8px; width: 70% !important; margin-left: auto; } .t7-tot .v { text-align: right; }
+.t7-words { margin-top: 8px; font-size: 8pt; text-align: center; border: 1px solid #000; padding: 4px; }
+.t7-notes { margin-top: 6px; font-size: 7.8pt; }
+.t7 .sigs { margin-top: 22px; }
+
+.pdf-mode .tdoc { height: 270mm; }
+@media print { .tdoc .ck { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

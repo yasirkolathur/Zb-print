@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Print</title>
 <link rel="stylesheet" href="./css/doc.css">
+<link rel="stylesheet" href="./css/thermal.css">
 <link rel="stylesheet" href="./css/ui.css">
 </head>
 <body>
@@ -15,6 +16,7 @@
     <button class="tab" data-doc="receipt">Receipt voucher</button>
   </div>
   <select id="paysel" style="display:none"></select>
+  <select id="tplsel" title="Template"></select>
   <span class="spacer"></span>
   <button class="act" id="btnEdit" style="display:none;background:#b7791f">Edit</button>
   <button class="act" id="btnPdf">Download PDF</button>
@@ -33,6 +35,7 @@
 <script src="./js/lib/qrcode.js"></script>
 <script src="./js/lib/html2pdf.bundle.min.js"></script>
 <script src="./js/core.js"></script>
+<script src="./js/thermal.js"></script>
 <script src="./js/app.js"></script>
 <script src="./js/source-api.js"></script>
 <script>

@@ -46,6 +46,7 @@
   #pdfwork { position: absolute; left: -10000px; top: 0; }
 </style>
 <link rel="stylesheet" href="./css/doc.css">
+<link rel="stylesheet" href="./css/thermal.css">
 </head>
 <body>
 <div id="gate" class="gate" style="display:none">
@@ -80,6 +81,7 @@
 <script src="./js/lib/qrcode.js"></script>
 <script src="./js/lib/html2pdf.bundle.min.js"></script>
 <script src="./js/core.js"></script>
+<script src="./js/thermal.js"></script>
 <script src="./js/source-api.js"></script>
 <script>
 (function () {
@@ -179,7 +181,7 @@
         var inv = await src.invoice(ids[i]);
         if (!(inv.customer_id in contacts)) contacts[inv.customer_id] = await src.contact(inv.customer_id).catch(function () { return null; });
         var holder = document.createElement('div');
-        holder.innerHTML = ZBPrint.renderInvoice(org, inv, contacts[inv.customer_id]);
+        holder.innerHTML = ZBTemplates.renderInvoice(org, inv, contacts[inv.customer_id]);
         work.appendChild(holder);
         pages.push(holder.firstChild);
       }
