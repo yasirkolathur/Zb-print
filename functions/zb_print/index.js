@@ -161,7 +161,8 @@ api.get('/invoices/:id', wrap(async (req, res) => {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 api.put('/invoices/:id', express.json({ limit: '10kb' }), wrap(async (req, res) => {
   const org = orgOf(req), id = idOf(req), b = req.body || {};
-  const number = String(b.invoice_number || '').trim(), date = String(b.date || ''), time = String(b.issue_time || '');
+  // the time is not editable: an issued invoice keeps the time it was recorded with
+  const number = String(b.invoice_number || '').trim(), date = String(b.date || ''), time = '';
   if (!number || number.length > 100) { const e = new Error('Invoice number is required'); e.status = 400; throw e; }
   if (!DATE_RE.test(date)) { const e = new Error('Date must be YYYY-MM-DD'); e.status = 400; throw e; }
   if (time && !TIME_RE.test(time)) { const e = new Error('Time must be HH:MM or HH:MM:SS'); e.status = 400; throw e; }
