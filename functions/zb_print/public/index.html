@@ -43,6 +43,8 @@
   .selbar button { padding: 9px 12px; }
   .selbar .go { background: #fff; color: var(--d); font-weight: bold; }
   .selbar .clr { background: #2c5c55; color: #fff; }
+  .selbar .tpl { max-width: 150px; font-size: 13px; padding: 8px; }
+  .selbar { flex-wrap: wrap; }
   #pdfwork { position: absolute; left: -10000px; top: 0; }
   @media print {
     @page { size: A4; margin: 0; }
@@ -82,7 +84,7 @@
   <ul id="list"></ul>
   <div id="msg" class="msg"></div>
   <button class="more" id="more" style="display:none">Load more</button>
-  <div class="selbar" id="selbar"><span class="n" id="selN"></span><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Save as one PDF</button></div>
+  <div class="selbar" id="selbar"><span class="n" id="selN"></span><select id="selTpl" class="tpl" title="Template"></select><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Save as one PDF</button></div>
 </div>
 <div id="pdfwork"></div>
 
@@ -173,6 +175,12 @@
   }
   $('selClr').onclick = clearSel;
   $('selGo').onclick = downloadSelected;
+  (function () {
+    var sel = $('selTpl'), T = window.ZBTemplates; if (!sel || !T) return;
+    var cur = T.getInvoice();
+    sel.innerHTML = T.invoiceList.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
+    sel.onchange = function () { T.setInvoice(this.value); };
+  })();
 
   async function downloadSelected() {
     var ids = Object.keys(st.sel);
