@@ -22,10 +22,9 @@
 </div>
 <div id="msg" class="msg"></div>
 <div id="editor" class="editor" style="display:none">
-  <div class="et">Edit invoice <span>– number and date are saved in Zoho; QR code updates</span></div>
+  <div class="et">Edit invoice <span>– saved in Zoho first; if Zoho refuses, nothing changes</span></div>
   <label>Invoice number<input id="eNum" maxlength="100"></label>
   <label>Invoice date<input id="eDate" type="date"></label>
-  <label>Time<input id="eTime" type="time" step="1"></label>
   <div class="eb"><button id="eCancel" type="button">Cancel</button><button id="eSave" type="button" class="save">Save to Zoho</button></div>
   <div id="eMsg" class="emsg"></div>
 </div>
@@ -49,14 +48,13 @@
     var $ = function (i) { return document.getElementById(i); };
     $('btnEdit').onclick = function () {
       var inv = ZBApp.invoice(); if (!inv) return;
-      var it = ZBPrint.issueTime(inv);
-      $('eNum').value = inv.invoice_number; $('eDate').value = inv.date; $('eTime').value = it.time;
+      $('eNum').value = inv.invoice_number; $('eDate').value = inv.date;
       $('eMsg').textContent = ''; $('editor').style.display = 'block';
     };
     $('eCancel').onclick = function () { $('editor').style.display = 'none'; };
     $('eSave').onclick = async function () {
       var inv = ZBApp.invoice();
-      var data = { invoice_number: $('eNum').value.trim(), date: $('eDate').value, issue_time: $('eTime').value };
+      var data = { invoice_number: $('eNum').value.trim(), date: $('eDate').value };
       if (!data.invoice_number || !data.date) { $('eMsg').textContent = 'Invoice number and date are required.'; return; }
       if (!confirm('Save these changes to the invoice in Zoho?')) return;
       $('eSave').disabled = true; $('eMsg').textContent = 'Saving to Zoho…';
