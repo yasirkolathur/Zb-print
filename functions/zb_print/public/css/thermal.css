@@ -149,3 +149,5 @@
 
 .pdf-mode .tdoc { height: 270mm; }
 @media print { .tdoc .ck { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+@media print { .tdoc { height: 270mm; } }

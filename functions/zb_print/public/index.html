@@ -44,6 +44,14 @@
   .selbar .go { background: #fff; color: var(--d); font-weight: bold; }
   .selbar .clr { background: #2c5c55; color: #fff; }
   #pdfwork { position: absolute; left: -10000px; top: 0; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body.printing-batch { background: #fff; }
+    body.printing-batch > *:not(#pdfwork) { display: none !important; }
+    body.printing-batch #pdfwork { position: static; left: 0; }
+    body.printing-batch #pdfwork > div { page-break-after: always; break-after: page; }
+    body.printing-batch #pdfwork > div:last-child { page-break-after: auto; break-after: auto; }
+  }
 </style>
 <link rel="stylesheet" href="./css/doc.css">
 <link rel="stylesheet" href="./css/thermal.css">
@@ -74,7 +82,7 @@
   <ul id="list"></ul>
   <div id="msg" class="msg"></div>
   <button class="more" id="more" style="display:none">Load more</button>
-  <div class="selbar" id="selbar"><span class="n" id="selN"></span><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Download as one PDF</button></div>
+  <div class="selbar" id="selbar"><span class="n" id="selN"></span><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Save as one PDF</button></div>
 </div>
 <div id="pdfwork"></div>
 
@@ -171,7 +179,6 @@
     if (!ids.length || !window.html2pdf) return;
     var btn = $('selGo'); btn.disabled = true;
     var work = $('pdfwork'); work.innerHTML = '';
-    document.body.classList.add('pdf-mode');
     try {
       var src = ZBSourceApi(st.org, {}, st.app);
       var org = await src.org();
@@ -185,21 +192,24 @@
         work.appendChild(holder);
         pages.push(holder.firstChild);
       }
-      $('selN').textContent = 'Building PDF…';
-      var opt = { margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
-      var worker = html2pdf().set(opt).from(pages[0]).toPdf();
-      pages.slice(1).forEach(function (pg) {
-        worker = worker.get('pdf').then(function (pdf) { pdf.addPage(); }).from(pg).toContainer().toCanvas().toPdf();
+      $('selN').textContent = 'Opening print…';
+      var oldTitle = document.title;
+      document.title = 'Invoices ' + ids.length + ' ' + new Date().toISOString().slice(0, 10);
+      document.body.classList.add('printing-batch');
+      await new Promise(function (resolve) {
+        var done = function () { window.removeEventListener('afterprint', done); resolve(); };
+        window.addEventListener('afterprint', done);
+        setTimeout(function () { window.print(); }, 300);
+        setTimeout(done, 120000);
       });
-      var stamp = new Date().toISOString().slice(0, 10);
-      await worker.save('Invoices ' + ids.length + ' ' + stamp + '.pdf');
+      document.title = oldTitle;
+      document.body.classList.remove('printing-batch');
       clearSel();
     } catch (e) {
       msg('Could not build the PDF: ' + (e && e.message ? e.message : e), true);
       updateBar();
     } finally {
-      work.innerHTML = ''; document.body.classList.remove('pdf-mode'); btn.disabled = false;
+      work.innerHTML = ''; document.body.classList.remove('pdf-mode', 'printing-batch'); btn.disabled = false;
     }
   }
 

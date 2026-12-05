@@ -66,3 +66,5 @@
 @media screen { .doc .ed:hover, .doc .ed:focus { background: #fff8d6; } }
 .pdf-mode .doc .ed { background: transparent !important; }
 .pdf-mode .doc { min-height: 0; height: 270mm; overflow: hidden; }
+
+@media print { .doc { min-height: 0; height: 270mm; overflow: hidden; } }

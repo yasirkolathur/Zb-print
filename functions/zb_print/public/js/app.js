@@ -84,25 +84,14 @@
     return base.replace(/[^A-Za-z0-9 ._-]+/g, '-') + '.pdf';
   }
 
+  // Text PDF: use the browser's own PDF engine (Print -> Save as PDF) so text stays selectable and editable.
   function downloadPdf() {
-    var el = $('#page .doc') || $('#page .tdoc');
-    if (!el || !root.html2pdf) return window.print();
-    msg('Preparing PDF…');
-    var page = $('#page'), t = page.style.transform;
-    page.style.transform = 'none';
-    document.body.classList.add('pdf-mode');
-    root.html2pdf().set({
-      margin: 0, filename: fileName(),
-      image: { type: 'jpeg', quality: 0.97 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.qr', '.tot'] }
-    }).from(el).save().then(function () {
-      msg(''); page.style.transform = t; document.body.classList.remove('pdf-mode');
-    }).catch(function (e) {
-      page.style.transform = t; document.body.classList.remove('pdf-mode');
-      msg('PDF download was blocked here – use Print and choose “Save as PDF”. (' + e + ')', true);
-    });
+    var old = document.title;
+    document.title = fileName().replace(/\.pdf$/, '');   // becomes the suggested PDF file name
+    msg('In the print screen choose “Save as PDF” as the printer, then tap Download/Save.');
+    var restore = function () { document.title = old; setTimeout(function () { msg(''); }, 4000); window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    setTimeout(function () { window.print(); }, 50);
   }
 
   async function loadPayment(src, id) {
