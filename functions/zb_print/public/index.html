@@ -33,7 +33,19 @@
   .gate { max-width: 360px; margin: 18vh auto 0; background: #fff; padding: 22px; border-radius: 12px; }
   .gate input { width: 100%; border: 1px solid #b9cdc6; margin: 10px 0; }
   .gate button { width: 100%; background: var(--g); color: #fff; font-weight: bold; }
+  li .ck { flex: 0 0 auto; width: 26px; height: 26px; border: 2px solid #9cc5b4; border-radius: 6px; margin-right: 2px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+  li.sel { outline: 2px solid var(--g); }
+  li.sel .ck { background: var(--g); border-color: var(--g); }
+  li .body { flex: 1; min-width: 0; }
+  .selbar { position: sticky; bottom: 0; display: none; gap: 8px; align-items: center; padding: 10px 12px; background: var(--d); color: #fff; font-size: 14px; }
+  .selbar.on { display: flex; }
+  .selbar .n { flex: 1; }
+  .selbar button { padding: 9px 12px; }
+  .selbar .go { background: #fff; color: var(--d); font-weight: bold; }
+  .selbar .clr { background: #2c5c55; color: #fff; }
+  #pdfwork { position: absolute; left: -10000px; top: 0; }
 </style>
+<link rel="stylesheet" href="./css/doc.css">
 </head>
 <body>
 <div id="gate" class="gate" style="display:none">
@@ -61,13 +73,19 @@
   <ul id="list"></ul>
   <div id="msg" class="msg"></div>
   <button class="more" id="more" style="display:none">Load more</button>
+  <div class="selbar" id="selbar"><span class="n" id="selN"></span><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Download as one PDF</button></div>
 </div>
+<div id="pdfwork"></div>
 
+<script src="./js/lib/qrcode.js"></script>
+<script src="./js/lib/html2pdf.bundle.min.js"></script>
+<script src="./js/core.js"></script>
 <script src="./js/source-api.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var st = { tab: 'invoices', page: 1, org: '', app: 'books' };
+  var st = { tab: 'invoices', page: 1, org: '', app: 'books', sel: {} };
+  var MAX_SEL = 30;
   var fmt = function (v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var remember = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -98,14 +116,15 @@
   }
 
   async function load(reset) {
-    if (reset) { st.page = 1; $('list').innerHTML = ''; }
+    if (reset) { st.page = 1; $('list').innerHTML = ''; clearSel(); }
     msg('Loading…');
     try {
       var r = await ZBApi.call(st.tab, { org: st.org, app: st.app, q: $('q').value.trim(), page: st.page });
       var html = r.items.map(function (x) {
         if (st.tab === 'invoices') {
           var paid = Number(x.balance) === 0;
-          return '<li data-id="' + esc(x.invoice_id) + '"><div><div class="n">' + esc(x.invoice_number) + '</div><div class="s">' + esc(x.customer_name) + ' · ' + esc(x.date) +
+          return '<li data-id="' + esc(x.invoice_id) + '" data-num="' + esc(x.invoice_number) + '"' + (st.sel[x.invoice_id] ? ' class="sel"' : '') +
+            '><span class="ck" title="Select">' + (st.sel[x.invoice_id] ? '✓' : '') + '</span><div class="body"><div class="n">' + esc(x.invoice_number) + '</div><div class="s">' + esc(x.customer_name) + ' · ' + esc(x.date) +
             '</div></div><div class="a">' + esc(x.currency_code) + ' ' + fmt(x.total) + '<div class="st' + (paid ? ' paid' : '') + '">' + (paid ? 'Paid' : 'Due ' + fmt(x.balance)) + '</div></div></li>';
         }
         return '<li data-id="' + esc(x.payment_id) + '"><div><div class="n">Receipt No. ' + esc(x.payment_number) + '</div><div class="s">' + esc(x.customer_name) + ' · ' + esc(x.date) +
@@ -131,8 +150,69 @@
   });
   var t; $('q').oninput = function () { clearTimeout(t); t = setTimeout(function () { load(true); }, 400); };
   $('more').onclick = function () { st.page++; load(false); };
+  function selCount() { return Object.keys(st.sel).length; }
+  function updateBar() {
+    var n = selCount();
+    $('selbar').classList.toggle('on', n > 0);
+    $('selN').textContent = n + ' selected';
+  }
+  function clearSel() {
+    st.sel = {};
+    document.querySelectorAll('#list li.sel').forEach(function (li) { li.classList.remove('sel'); li.querySelector('.ck').textContent = ''; });
+    updateBar();
+  }
+  $('selClr').onclick = clearSel;
+  $('selGo').onclick = downloadSelected;
+
+  async function downloadSelected() {
+    var ids = Object.keys(st.sel);
+    if (!ids.length || !window.html2pdf) return;
+    var btn = $('selGo'); btn.disabled = true;
+    var work = $('pdfwork'); work.innerHTML = '';
+    document.body.classList.add('pdf-mode');
+    try {
+      var src = ZBSourceApi(st.org, {}, st.app);
+      var org = await src.org();
+      var contacts = {}, pages = [];
+      for (var i = 0; i < ids.length; i++) {
+        $('selN').textContent = 'Preparing ' + (i + 1) + ' of ' + ids.length + '…';
+        var inv = await src.invoice(ids[i]);
+        if (!(inv.customer_id in contacts)) contacts[inv.customer_id] = await src.contact(inv.customer_id).catch(function () { return null; });
+        var holder = document.createElement('div');
+        holder.innerHTML = ZBPrint.renderInvoice(org, inv, contacts[inv.customer_id]);
+        work.appendChild(holder);
+        pages.push(holder.firstChild);
+      }
+      $('selN').textContent = 'Building PDF…';
+      var opt = { margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+      var worker = html2pdf().set(opt).from(pages[0]).toPdf();
+      pages.slice(1).forEach(function (pg) {
+        worker = worker.get('pdf').then(function (pdf) { pdf.addPage(); }).from(pg).toContainer().toCanvas().toPdf();
+      });
+      var stamp = new Date().toISOString().slice(0, 10);
+      await worker.save('Invoices ' + ids.length + ' ' + stamp + '.pdf');
+      clearSel();
+    } catch (e) {
+      msg('Could not build the PDF: ' + (e && e.message ? e.message : e), true);
+      updateBar();
+    } finally {
+      work.innerHTML = ''; document.body.classList.remove('pdf-mode'); btn.disabled = false;
+    }
+  }
+
   $('list').onclick = function (e) {
     var li = e.target.closest('li'); if (!li) return;
+    var ck = e.target.closest('.ck');
+    if (ck) {
+      var id = li.dataset.id;
+      if (st.sel[id]) { delete st.sel[id]; li.classList.remove('sel'); ck.textContent = ''; }
+      else {
+        if (selCount() >= MAX_SEL) { msg('You can combine up to ' + MAX_SEL + ' invoices at a time.', true); return; }
+        st.sel[id] = li.dataset.num; li.classList.add('sel'); ck.textContent = '✓';
+      }
+      updateBar(); return;
+    }
     location.href = './view.html?app=' + st.app + '&org=' + encodeURIComponent(st.org) + '&type=' + (st.tab === 'invoices' ? 'invoice' : 'payment') + '&id=' + encodeURIComponent(li.dataset.id);
   };
   $('blank').onclick = function () { location.href = './view.html?app=' + st.app + '&org=' + encodeURIComponent(st.org) + '&type=blank'; };
