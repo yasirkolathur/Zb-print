@@ -19,7 +19,32 @@
   .tabs button { flex: 1; background: #d5e3de; color: var(--d); }
   .tabs button.on { background: var(--g); color: #fff; font-weight: bold; }
   .search { padding: 10px 12px; }
-  .search input { width: 100%; border: 1px solid #b9cdc6; }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; min-width: 0; border: 1px solid #b9cdc6; }
+  .fbtn { background: #d5e3de; color: var(--d); white-space: nowrap; }
+  .fbtn.on { background: var(--g); color: #fff; font-weight: bold; }
+  .filters { display: none; margin: 0 12px 10px; background: #fff; border-radius: 10px; padding: 12px; }
+  .filters.open { display: block; }
+  .filters label { display: block; font-size: 12px; color: #557; margin: 8px 0 3px; }
+  .filters label:first-child { margin-top: 0; }
+  .filters input, .filters select { width: 100%; border: 1px solid #b9cdc6; background: #fff; }
+  .frow { display: flex; gap: 8px; }
+  .frow > div { flex: 1; min-width: 0; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .quick button { padding: 7px 10px; font-size: 13px; background: #eef4f1; color: var(--d); border: 1px solid #b9cdc6; }
+  .fcust { position: relative; }
+  .fcust .pick { display: none; align-items: center; gap: 8px; border: 1px solid var(--g); border-radius: 8px; padding: 9px 12px; background: #eef4f1; }
+  .fcust .pick span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fcust .pick button { padding: 2px 8px; background: transparent; color: #a12222; font-weight: bold; font-size: 17px; }
+  .fcust.has .pick { display: flex; }
+  .fcust.has input { display: none; }
+  .sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid #b9cdc6; border-radius: 8px; max-height: 240px; overflow-y: auto; padding: 0; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .sugg:empty { display: none; }
+  .sugg li { margin: 0; border-radius: 0; padding: 10px 12px; border-bottom: 1px solid #eef4f1; display: block; font-size: 14px; }
+  .factions { display: flex; gap: 8px; margin-top: 12px; }
+  .factions button { flex: 1; }
+  .factions .apply { background: var(--g); color: #fff; font-weight: bold; }
+  .factions .reset { background: #eef4f1; color: var(--d); border: 1px solid #b9cdc6; }
   ul { list-style: none; margin: 0; padding: 0 12px 20px; }
   li { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
   li .n { font-weight: bold; }
@@ -79,7 +104,34 @@
     <button data-t="invoices" class="on">Invoices</button>
     <button data-t="payments">Payments</button>
   </div>
-  <div class="search"><input id="q" type="search" placeholder="Search number or customer"></div>
+  <div class="search"><input id="q" type="search" placeholder="Search number or customer"><button class="fbtn" id="fbtn">Filter</button></div>
+  <div class="filters" id="filters">
+    <div class="frow">
+      <div><label for="fFrom">From date</label><input id="fFrom" type="date"></div>
+      <div><label for="fTo">To date</label><input id="fTo" type="date"></div>
+    </div>
+    <div class="quick">
+      <button data-q="today">Today</button><button data-q="week">Last 7 days</button><button data-q="month">This month</button><button data-q="last">Last month</button>
+    </div>
+    <div id="fStatusWrap"><label for="fStatus">Status</label>
+      <select id="fStatus">
+        <option value="">All statuses</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option>
+        <option value="partially_paid">Partly paid</option><option value="overdue">Overdue</option><option value="sent">Sent</option>
+        <option value="draft">Draft</option><option value="void">Void</option>
+      </select></div>
+    <div id="fModeWrap" style="display:none"><label for="fMode">Payment mode</label>
+      <select id="fMode">
+        <option value="">All payment modes</option><option>Cash</option><option>Bank Transfer</option><option value="Check">Cheque</option>
+        <option>Credit Card</option><option>Bank Remittance</option><option>Others</option>
+      </select></div>
+    <label for="fCust">Customer</label>
+    <div class="fcust" id="fCustBox">
+      <input id="fCust" type="search" placeholder="Type a customer name" autocomplete="off">
+      <div class="pick"><span id="fCustName"></span><button id="fCustX" title="Remove customer">×</button></div>
+      <ul class="sugg" id="fSugg"></ul>
+    </div>
+    <div class="factions"><button class="reset" id="fReset">Clear filters</button><button class="apply" id="fApply">Apply</button></div>
+  </div>
   <button class="blank" id="blank">+ Blank receipt voucher</button>
   <ul id="list"></ul>
   <div id="msg" class="msg"></div>
@@ -96,7 +148,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var st = { tab: 'invoices', page: 1, org: '', app: 'books', sel: {} };
+  var st = { tab: 'invoices', page: 1, org: '', app: 'books', sel: {}, f: { from: '', to: '', status: '', mode: '', customer_id: '', customer_name: '' } };
   var MAX_SEL = 30;
   var fmt = function (v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -116,6 +168,7 @@
     st.app = remember('zbp_app') === 'inventory' ? 'inventory' : 'books';
     document.querySelectorAll('.apps button').forEach(function (b) { b.classList.toggle('on', b.dataset.app === st.app); });
     $('org').innerHTML = ''; $('list').innerHTML = '';
+    setCustomer('', '');
     msg('Loading organisations…');
     try {
       var orgs = await ZBApi.call('orgs', { app: st.app });
@@ -131,7 +184,9 @@
     if (reset) { st.page = 1; $('list').innerHTML = ''; clearSel(); }
     msg('Loading…');
     try {
-      var r = await ZBApi.call(st.tab, { org: st.org, app: st.app, q: $('q').value.trim(), page: st.page });
+      var p = { org: st.org, app: st.app, q: $('q').value.trim(), page: st.page, from: st.f.from, to: st.f.to, customer_id: st.f.customer_id };
+      if (st.tab === 'invoices') p.status = st.f.status; else p.mode = st.f.mode;
+      var r = await ZBApi.call(st.tab, p);
       var html = r.items.map(function (x) {
         if (st.tab === 'invoices') {
           var paid = Number(x.balance) === 0;
@@ -153,15 +208,73 @@
 
   $('keyBtn').onclick = function () { ZBApi.setKey($('key').value.trim()); $('gateMsg').textContent = ''; boot(); };
   $('key').onkeydown = function (e) { if (e.key === 'Enter') $('keyBtn').onclick(); };
-  $('org').onchange = function () { st.org = this.value; remember('zbp_org', st.org); load(true); };
+  $('org').onchange = function () { st.org = this.value; remember('zbp_org', st.org); setCustomer('', ''); load(true); };
   document.querySelectorAll('.tabs button').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      st.tab = b.dataset.t; load(true);
+      st.tab = b.dataset.t; showTabFilters(); load(true);
     };
   });
   var t; $('q').oninput = function () { clearTimeout(t); t = setTimeout(function () { load(true); }, 400); };
   $('more').onclick = function () { st.page++; load(false); };
+
+  // ---------- filters ----------
+  var ymd = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function showTabFilters() {
+    $('fStatusWrap').style.display = st.tab === 'invoices' ? '' : 'none';
+    $('fModeWrap').style.display = st.tab === 'payments' ? '' : 'none';
+    markFilterBtn();
+  }
+  function activeCount() {
+    var f = st.f, n = 0;
+    if (f.from || f.to) n++;
+    if (f.customer_id) n++;
+    if (st.tab === 'invoices' ? f.status : f.mode) n++;
+    return n;
+  }
+  function markFilterBtn() { var n = activeCount(); $('fbtn').textContent = n ? 'Filter (' + n + ')' : 'Filter'; $('fbtn').classList.toggle('on', n > 0); }
+  function setCustomer(id, name) {
+    st.f.customer_id = id; st.f.customer_name = name;
+    $('fCustName').textContent = name; $('fCustBox').classList.toggle('has', !!id);
+    $('fCust').value = ''; $('fSugg').innerHTML = '';
+  }
+  function fillPanel() { $('fFrom').value = st.f.from; $('fTo').value = st.f.to; $('fStatus').value = st.f.status; $('fMode').value = st.f.mode; }
+  $('fbtn').onclick = function () { var open = !$('filters').classList.contains('open'); if (open) fillPanel(); $('filters').classList.toggle('open', open); };
+  document.querySelectorAll('.quick button').forEach(function (b) {
+    b.onclick = function () {
+      var now = new Date(), a, z = now;
+      if (b.dataset.q === 'today') a = now;
+      else if (b.dataset.q === 'week') a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+      else if (b.dataset.q === 'month') a = new Date(now.getFullYear(), now.getMonth(), 1);
+      else { a = new Date(now.getFullYear(), now.getMonth() - 1, 1); z = new Date(now.getFullYear(), now.getMonth(), 0); }
+      $('fFrom').value = ymd(a); $('fTo').value = ymd(z);
+    };
+  });
+  $('fApply').onclick = function () {
+    var a = $('fFrom').value, z = $('fTo').value;
+    if (a && z && a > z) { var x = a; a = z; z = x; $('fFrom').value = a; $('fTo').value = z; }
+    st.f.from = a; st.f.to = z; st.f.status = $('fStatus').value; st.f.mode = $('fMode').value;
+    $('filters').classList.remove('open'); markFilterBtn(); load(true);
+  };
+  $('fReset').onclick = function () {
+    st.f.from = st.f.to = st.f.status = st.f.mode = ''; setCustomer('', ''); fillPanel();
+    $('filters').classList.remove('open'); markFilterBtn(); load(true);
+  };
+  var ct, cseq = 0;
+  $('fCust').oninput = function () {
+    clearTimeout(ct); var v = this.value.trim();
+    if (v.length < 2) { $('fSugg').innerHTML = ''; return; }
+    ct = setTimeout(async function () {
+      var my = ++cseq;
+      try {
+        var list = await ZBApi.call('customers', { org: st.org, app: st.app, q: v });
+        if (my !== cseq) return;
+        $('fSugg').innerHTML = list.length ? list.map(function (c) { return '<li data-id="' + esc(c.contact_id) + '">' + esc(c.name) + '</li>'; }).join('') : '<li>No customer found</li>';
+      } catch (e) { if (my === cseq) $('fSugg').innerHTML = '<li>' + esc(e.message) + '</li>'; }
+    }, 350);
+  };
+  $('fSugg').onclick = function (e) { var li = e.target.closest('li'); if (li && li.dataset.id) setCustomer(li.dataset.id, li.textContent); };
+  $('fCustX').onclick = function () { setCustomer('', ''); };
   function selCount() { return Object.keys(st.sel).length; }
   function updateBar() {
     var n = selCount();

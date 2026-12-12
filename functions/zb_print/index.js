@@ -136,11 +136,25 @@ api.get('/orgs', wrap(async (req, res) => {
   })));
 }));
 api.get('/org', wrap(async (req, res) => { const o = orgOf(req); res.json((await books(req, '/organizations/' + o)).organization); }));
+// ---------- list filters ----------
+const F_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const INV_STATUSES = ['sent', 'draft', 'overdue', 'paid', 'void', 'unpaid', 'partially_paid'];
+const PAY_MODES = ['Cash', 'Bank Transfer', 'Check', 'Credit Card', 'Bank Remittance', 'Others'];
+function addFilters(req, q, kind) {
+  const f = req.query;
+  if (F_DATE_RE.test(String(f.from || ''))) q.date_start = f.from;
+  if (F_DATE_RE.test(String(f.to || ''))) q.date_end = f.to;
+  if (ID_RE.test(String(f.customer_id || ''))) q.customer_id = f.customer_id;
+  if (kind === 'invoices' && INV_STATUSES.includes(String(f.status || ''))) q.status = f.status;
+  if (kind === 'payments' && PAY_MODES.includes(String(f.mode || ''))) q.payment_mode = f.mode;
+  return q;
+}
+
 api.get('/invoices', wrap(async (req, res) => {
-  const j = await books(req, '/invoices', {
+  const j = await books(req, '/invoices', addFilters(req, {
     organization_id: orgOf(req), search_text: String(req.query.q || '').slice(0, 100), per_page: 50,
     page: Math.max(1, parseInt(req.query.page, 10) || 1), sort_column: 'date', sort_order: 'D'
-  });
+  }, 'invoices'));
   res.json({
     items: (j.invoices || []).map((i) => ({
       invoice_id: i.invoice_id, invoice_number: i.invoice_number, customer_name: i.customer_name, date: i.date,
@@ -196,7 +210,7 @@ api.get('/contacts/:id', wrap(async (req, res) => res.json((await books(req, '/c
 api.get('/payments', wrap(async (req, res) => {
   const q = { organization_id: orgOf(req), search_text: String(req.query.q || '').slice(0, 100), per_page: 50,
     page: Math.max(1, parseInt(req.query.page, 10) || 1), sort_column: 'date' };
-  if (ID_RE.test(String(req.query.customer_id || ''))) q.customer_id = req.query.customer_id;
+  addFilters(req, q, 'payments');
   const j = await books(req, '/customerpayments', q);
   res.json({
     items: (j.customerpayments || []).map((p) => ({
@@ -205,6 +219,13 @@ api.get('/payments', wrap(async (req, res) => {
     })),
     more: !!(j.page_context && j.page_context.has_more_page)
   });
+}));
+api.get('/customers', wrap(async (req, res) => {
+  const q = { organization_id: orgOf(req), search_text: String(req.query.q || '').slice(0, 100), per_page: 25, sort_column: 'contact_name' };
+  if (appOf(req) === 'books') q.contact_type = 'customer';
+  const j = await books(req, '/contacts', q);
+  res.json((j.contacts || []).filter((c) => !c.contact_type || c.contact_type === 'customer')
+    .map((c) => ({ contact_id: c.contact_id, name: c.contact_name || c.company_name })));
 }));
 api.get('/payments/:id', wrap(async (req, res) => res.json((await books(req, '/customerpayments/' + idOf(req), { organization_id: orgOf(req) })).payment)));
 
